@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LentTracker" />
+  <title>LentTracker — Money & Items</title>
+  <link id="manifest-link" rel="manifest" />
+  <link id="apple-icon" rel="apple-touch-icon" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 90px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Summary Cards */
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    /* Search & Tabs */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Record Cards */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge-money {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+    }
+
+    .badge-item {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+    }
+
+    .person {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .what {
+      font-size: 0.95rem;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    .amount-tag {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--success);
+      white-space: nowrap;
+    }
+
+    .meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .overdue {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .notes {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.5);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .card-actions button {
+      flex: 1;
+      padding: 8px;
+      font-size: 0.8rem;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 20px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45);
+      z-index: 20;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 600px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 600px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+      .modal {
+        border: 1px solid var(--border);
+        border-radius: 20px;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 94px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #334155;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>LentTracker</h1>
+    <div class="header-actions">
+      <button class="btn-secondary" id="exportBtn" title="Download JSON Backup">Export</button>
+      <button class="btn-secondary" id="importBtn" title="Restore JSON Backup">Import</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary">
+      <div class="stat-card">
+        <div class="stat-label">Active Money Out</div>
+        <div class="stat-value" id="totalMoney">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Items Out</div>
+        <div class="stat-value" id="totalItems">0</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <input type="search" id="searchInput" placeholder="Search person, item, or note..." />
+      <div class="tabs">
+        <button class="tab active" data-tab="active">Active</button>
+        <button class="tab" data-tab="returned">Returned</button>
+      </div>
+    </section>
+
+    <section class="list" id="recordsList"></section>
+  </main>
+
+  <button class="fab" id="openModalBtn" aria-label="Add Entry">+</button>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">New Entry</h2>
+        <button class="btn-secondary" id="closeModalBtn">Close</button>
+      </div>
+      <form id="entryForm">
+        <input type="hidden" id="entryId" />
+
+        <div class="form-group">
+          <label>Type</label>
+          <select id="entryType">
+            <option value="money">Money</option>
+            <option value="item">Item / Thing</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Person's Name *</label>
+          <input type="text" id="personName" placeholder="e.g., Alex" required />
+        </div>
+
+        <div class="row-2" id="moneyFields">
+          <div class="form-group">
+            <label>Amount *</label>
+            <input type="number" id="amount" step="0.01" min="0" placeholder="50.00" />
+          </div>
+          <div class="form-group">
+            <label>Currency</label>
+            <input type="text" id="currency" value="SEK" maxlength="5" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label id="titleLabel">Reason / Description *</label>
+          <input type="text" id="title" placeholder="e.g., Dinner split / Cordless drill" required />
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label>Date Lent</label>
+            <input type="date" id="dateLent" required />
+          </div>
+          <div class="form-group">
+            <label>Due Date (Optional)</label>
+            <input type="date" id="dueDate" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes (Optional)</label>
+          <textarea id="notes" rows="2" placeholder="Any extra details..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; margin-top: 6px;">
+          Save Entry
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- 1. Inline PWA Manifest & Service Worker (Single-File Setup) ---
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="110" fill="#2563eb"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="240">LT</text>
+      </svg>`;
+      const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
+      document.getElementById("apple-icon").href = iconUrl;
+
+      const manifest = {
+        name: "LentTracker",
+        short_name: "LentTracker",
+        description: "Personal tracker for lent money and items",
+        start_url: location.href,
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("manifest-link").href = URL.createObjectURL(manifestBlob);
+
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+          const CACHE = 'lent-tracker-v1';
+          self.addEventListener('install', e => {
+            e.waitUntil(caches.open(CACHE).then(c => c.addAll([self.location.href])));
+            self.skipWaiting();
+          });
+          self.addEventListener('fetch', e => {
+            e.respondWith(
+              caches.match(e.request).then(res => res || fetch(e.request).then(netRes => {
+                const copy = netRes.clone();
+                caches.open(CACHE).then(c => c.put(e.request, copy));
+                return netRes;
+              }).catch(() => caches.match(self.location.href)))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    })();
+
+    // --- 2. State & localStorage ---
+    const STORAGE_KEY = "lent_tracker_records_v1";
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let currentTab = "active";
+
+    const saveRecords = () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      render();
+    };
+
+    const showToast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2500);
+    };
+
+    // --- 3. DOM Elements ---
+    const listEl = document.getElementById("recordsList");
+    const searchInput = document.getElementById("searchInput");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const entryForm = document.getElementById("entryForm");
+    const entryType = document.getElementById("entryType");
+    const moneyFields = document.getElementById("moneyFields");
+    const amountInput = document.getElementById("amount");
+    const titleLabel = document.getElementById("titleLabel");
+
+    // Toggle Money vs Item fields
+    entryType.addEventListener("change", () => {
+      const isMoney = entryType.value === "money";
+      moneyFields.style.display = isMoney ? "grid" : "none";
+      amountInput.required = isMoney;
+      titleLabel.textContent = isMoney ? "Reason / Description *" : "Item Name *";
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    searchInput.addEventListener("input", render);
+
+    // Modal Open/Close
+    const openModal = (record = null) => {
+      entryForm.reset();
+      document.getElementById("entryId").value = record ? record.id : "";
+      document.getElementById("modalTitle").textContent = record ? "Edit Entry" : "New Entry";
+
+      if (record) {
+        entryType.value = record.type;
+        document.getElementById("personName").value = record.personName;
+        document.getElementById("amount").value = record.amount || "";
+        document.getElementById("currency").value = record.currency || "SEK";
+        document.getElementById("title").value = record.title;
+        document.getElementById("dateLent").value = record.dateLent;
+        document.getElementById("dueDate").value = record.dueDate || "";
+        document.getElementById("notes").value = record.notes || "";
+      } else {
+        document.getElementById("dateLent").value = new Date().toISOString().split("T")[0];
+      }
+
+      entryType.dispatchEvent(new Event("change"));
+      modalBackdrop.classList.add("open");
+    };
+
+    document.getElementById("openModalBtn").addEventListener("click", () => openModal());
+    document.getElementById("closeModalBtn").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+    });
+
+    // Save Form
+    entryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("entryId").value;
+      const type = entryType.value;
+
+      const data = {
+        id: id || crypto.randomUUID(),
+        type,
+        personName: document.getElementById("personName").value.trim(),
+        amount: type === "money" ? parseFloat(document.getElementById("amount").value) || 0 : null,
+        currency: type === "money" ? (document.getElementById("currency").value.trim() || "SEK") : null,
+        title: document.getElementById("title").value.trim(),
+        dateLent: document.getElementById("dateLent").value,
+        dueDate: document.getElementById("dueDate").value || null,
+        notes: document.getElementById("notes").value.trim(),
+        returned: id ? records.find(r => r.id === id)?.returned || false : false,
+        returnedDate: id ? records.find(r => r.id === id)?.returnedDate || null : null
+      };
+
+      if (id) {
+        records = records.map(r => (r.id === id ? data : r));
+        showToast("Entry updated");
+      } else {
+        records.unshift(data);
+        showToast("Entry added");
+      }
+
+      modalBackdrop.classList.remove("open");
+      saveRecords();
+    });
+
+    // --- 4. Card Actions ---
+    window.toggleReturned = (id) => {
+      records = records.map(r => {
+        if (r.id !== id) return r;
+        const next = !r.returned;
+        return {
+          ...r,
+          returned: next,
+          returnedDate: next ? new Date().toISOString().split("T")[0] : null
+        };
+      });
+      saveRecords();
+      showToast("Status updated");
+    };
+
+    window.deleteRecord = (id) => {
+      if (!confirm("Delete this entry permanently?")) return;
+      records = records.filter(r => r.id !== id);
+      saveRecords();
+      showToast("Entry deleted");
+    };
+
+    window.editRecord = (id) => {
+      const rec = records.find(r => r.id === id);
+      if (rec) openModal(rec);
+    };
+
+    window.copyReminder = (id) => {
+      const r = records.find(rec => rec.id === id);
+      if (!r) return;
+      const what = r.type === "money" ? `${r.amount} ${r.currency} (${r.title})` : r.title;
+      const msg = `Hey ${r.personName}, just a quick reminder about the ${what} from ${r.dateLent}!`;
+      navigator.clipboard?.writeText(msg);
+      showToast("Reminder copied to clipboard!");
+    };
+
+    // --- 5. Export & Import JSON Backup ---
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const payload = {
+        app: "LentTracker",
+        exportedAt: new Date().toISOString(),
+        records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `lent-tracker-backup-${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup exported");
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+
+    importFile.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          const importedRecords = Array.isArray(parsed) ? parsed : parsed.records;
+          if (!Array.isArray(importedRecords)) throw new Error("Invalid format");
+
+          if (confirm(`Import ${importedRecords.length} entries? This will replace your current list.`)) {
+            records = importedRecords;
+            saveRecords();
+            showToast("Backup restored!");
+          }
+        } catch {
+          alert("Invalid JSON backup file.");
+        }
+        importFile.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    // --- 6. Render UI ---
+    const escapeHTML = (str) =>
+      String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+    function render() {
+      const query = searchInput.value.toLowerCase().trim();
+      const today = new Date().toISOString().split("T")[0];
+
+      // Update Summary Totals (Active only)
+      const active = records.filter(r => !r.returned);
+      const moneyByCurrency = {};
+      active.filter(r => r.type === "money").forEach(r => {
+        const cur = r.currency || "SEK";
+        moneyByCurrency[cur] = (moneyByCurrency[cur] || 0) + Number(r.amount || 0);
+      });
+
+      const moneySummary = Object.entries(moneyByCurrency)
+        .map(([cur, sum]) => `${sum.toLocaleString()} ${cur}`)
+        .join(" · ") || "0";
+
+      document.getElementById("totalMoney").textContent = moneySummary;
+      document.getElementById("totalItems").textContent = active.filter(r => r.type === "item").length;
+
+      // Filter list
+      const filtered = records.filter(r => {
+        const matchesTab = currentTab === "active" ? !r.returned : r.returned;
+        const matchesQuery =
+          !query ||
+          r.personName.toLowerCase().includes(query) ||
+          r.title.toLowerCase().includes(query) ||
+          (r.notes && r.notes.toLowerCase().includes(query));
+        return matchesTab && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty">No ${currentTab} entries found.<br>Tap <b>+</b> to add money or an item you lent out.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const isOverdue = !r.returned && r.dueDate && r.dueDate < today;
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div>
+                <span class="badge ${r.type === "money" ? "badge-money" : "badge-item"}">
+                  ${r.type === "money" ? "Money" : "Item"}
+                </span>
+                <div class="person">${escapeHTML(r.personName)}</div>
+                <div class="what">${escapeHTML(r.title)}</div>
+              </div>
+              ${r.type === "money" ? `<div class="amount-tag">${Number(r.amount).toLocaleString()} ${escapeHTML(r.currency)}</div>` : ""}
+            </div>
+
+            <div class="meta">
+              <span>Lent: ${escapeHTML(r.dateLent)}</span>
+              ${r.dueDate ? `<span class="${isOverdue ? "overdue" : ""}">Due: ${escapeHTML(r.dueDate)}${isOverdue ? " (Overdue)" : ""}</span>` : ""}
+              ${r.returned && r.returnedDate ? `<span>Returned: ${escapeHTML(r.returnedDate)}</span>` : ""}
+            </div>
+
+            ${r.notes ? `<div class="notes">${escapeHTML(r.notes)}</div>` : ""}
+
+            <div class="card-actions">
+              <button class="btn-success" onclick="toggleReturned('${r.id}')">
+                ${r.returned ? "Reopen" : "✓ Returned"}
+              </button>
+              ${!r.returned ? `<button class="btn-secondary" onclick="copyReminder('${r.id}')">Remind</button>` : ""}
+              <button class="btn-secondary" onclick="editRecord('${r.id}')">Edit</button>
+              <button class="btn-danger" onclick="deleteRecord('${r.id}')">Del</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
