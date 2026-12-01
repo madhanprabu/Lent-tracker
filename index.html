@@ -9,7 +9,6 @@
   <meta name="apple-mobile-web-app-title" content="LentTracker" />
   <title>LentTracker — Money & Items</title>
   <link rel="manifest" href="./manifest.json" />
-  <link id="apple-icon" rel="apple-touch-icon" />
 
   <style>
     :root {
@@ -387,8 +386,8 @@
   <header>
     <h1>LentTracker</h1>
     <div class="header-actions">
-      <button class="btn-secondary" id="exportBtn" title="Download JSON Backup">Export</button>
-      <button class="btn-secondary" id="importBtn" title="Restore JSON Backup">Import</button>
+      <button type="button" class="btn-secondary" id="exportBtn" title="Download JSON Backup">Export</button>
+      <button type="button" class="btn-secondary" id="importBtn" title="Restore JSON Backup">Import</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden />
     </div>
   </header>
@@ -408,22 +407,22 @@
     <section class="controls">
       <input type="search" id="searchInput" placeholder="Search person, item, or note..." />
       <div class="tabs">
-        <button class="tab active" data-tab="active">Active</button>
-        <button class="tab" data-tab="returned">Returned</button>
+        <button type="button" class="tab active" data-tab="active">Active</button>
+        <button type="button" class="tab" data-tab="returned">Returned</button>
       </div>
     </section>
 
     <section class="list" id="recordsList"></section>
   </main>
 
-  <button class="fab" id="openModalBtn" aria-label="Add Entry">+</button>
+  <button type="button" class="fab" id="openModalBtn" aria-label="Add Entry">+</button>
 
   <!-- Add / Edit Modal -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
       <div class="modal-header">
         <h2 id="modalTitle">New Entry</h2>
-        <button class="btn-secondary" id="closeModalBtn">Close</button>
+        <button type="button" class="btn-secondary" id="closeModalBtn">Close</button>
       </div>
       <form id="entryForm">
         <input type="hidden" id="entryId" />
@@ -483,56 +482,14 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // --- 1. Inline PWA Manifest & Service Worker (Single-File Setup) ---
-    (function setupPWA() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-        <rect width="512" height="512" rx="110" fill="#2563eb"/>
-        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="240">LT</text>
-      </svg>`;
-      const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
-      document.getElementById("apple-icon").href = iconUrl;
-
-      const manifest = {
-        name: "LentTracker",
-        short_name: "LentTracker",
-        description: "Personal tracker for lent money and items",
-        start_url: location.href,
-        display: "standalone",
-        background_color: "#0f172a",
-        theme_color: "#0f172a",
-        icons: [
-          { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
-          { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-      document.getElementById("manifest-link").href = URL.createObjectURL(manifestBlob);
-
-      if ("serviceWorker" in navigator) {
-        const swCode = `
-          const CACHE = 'lent-tracker-v1';
-          self.addEventListener('install', e => {
-            e.waitUntil(caches.open(CACHE).then(c => c.addAll([self.location.href])));
-            self.skipWaiting();
-          });
-          self.addEventListener('fetch', e => {
-            e.respondWith(
-              caches.match(e.request).then(res => res || fetch(e.request).then(netRes => {
-                const copy = netRes.clone();
-                caches.open(CACHE).then(c => c.put(e.request, copy));
-                return netRes;
-              }).catch(() => caches.match(self.location.href)))
-            );
-          });
-        `;
-        const swBlob = new Blob([swCode], { type: "application/javascript" });
-        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-      }
-    })();
-
-    // --- 2. State & localStorage ---
+    // --- 1. State & localStorage ---
     const STORAGE_KEY = "lent_tracker_records_v1";
-    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let records = [];
+    try {
+      records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch {
+      records = [];
+    }
     let currentTab = "active";
 
     const saveRecords = () => {
@@ -547,7 +504,7 @@
       setTimeout(() => el.classList.remove("show"), 2500);
     };
 
-    // --- 3. DOM Elements ---
+    // --- 2. DOM Elements ---
     const listEl = document.getElementById("recordsList");
     const searchInput = document.getElementById("searchInput");
     const modalBackdrop = document.getElementById("modalBackdrop");
@@ -611,9 +568,12 @@
       e.preventDefault();
       const id = document.getElementById("entryId").value;
       const type = entryType.value;
+      const generatedId = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : String(Date.now()) + Math.random().toString(36).slice(2);
 
       const data = {
-        id: id || crypto.randomUUID(),
+        id: id || generatedId,
         type,
         personName: document.getElementById("personName").value.trim(),
         amount: type === "money" ? parseFloat(document.getElementById("amount").value) || 0 : null,
@@ -638,7 +598,7 @@
       saveRecords();
     });
 
-    // --- 4. Card Actions ---
+    // --- 3. Card Actions ---
     window.toggleReturned = (id) => {
       records = records.map(r => {
         if (r.id !== id) return r;
@@ -674,7 +634,7 @@
       showToast("Reminder copied to clipboard!");
     };
 
-    // --- 5. Export & Import JSON Backup ---
+    // --- 4. Export & Import JSON Backup ---
     document.getElementById("exportBtn").addEventListener("click", () => {
       const payload = {
         app: "LentTracker",
@@ -717,7 +677,7 @@
       reader.readAsText(file);
     });
 
-    // --- 6. Render UI ---
+    // --- 5. Render UI ---
     const escapeHTML = (str) =>
       String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
@@ -780,12 +740,12 @@
             ${r.notes ? `<div class="notes">${escapeHTML(r.notes)}</div>` : ""}
 
             <div class="card-actions">
-              <button class="btn-success" onclick="toggleReturned('${r.id}')">
+              <button type="button" class="btn-success" onclick="toggleReturned('${r.id}')">
                 ${r.returned ? "Reopen" : "✓ Returned"}
               </button>
-              ${!r.returned ? `<button class="btn-secondary" onclick="copyReminder('${r.id}')">Remind</button>` : ""}
-              <button class="btn-secondary" onclick="editRecord('${r.id}')">Edit</button>
-              <button class="btn-danger" onclick="deleteRecord('${r.id}')">Del</button>
+              ${!r.returned ? `<button type="button" class="btn-secondary" onclick="copyReminder('${r.id}')">Remind</button>` : ""}
+              <button type="button" class="btn-secondary" onclick="editRecord('${r.id}')">Edit</button>
+              <button type="button" class="btn-danger" onclick="deleteRecord('${r.id}')">Del</button>
             </div>
           </article>
         `;
